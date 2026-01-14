@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ultimate Penguin Alarm Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #00d2ff; --accent: #3a7bd5; --glass: rgba(255, 255, 255, 0.1);
+            --bg-grad: radial-gradient(circle at center, #0f172a 0%, #020617 100%);
+            --glow: 0 0 15px var(--primary); --text: #ffffff;
+        }
+        [data-theme="sunset"] { --primary: #ff512f; --accent: #dd2476; }
+        [data-theme="snow"] { --primary: #e0eafc; --accent: #cfdef3; }
+        [data-theme="royal"] { --primary: #fbc2eb; --accent: #a6c1ee; }
+        
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; outline: none; }
+        body { margin: 0; background: var(--bg-grad); color: var(--text); font-family: 'Tajawal', sans-serif; overflow: hidden; height: 100vh; display: flex; flex-direction: column; align-items: center; transition: 0.5s; }
+        
+        #stars { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; }
+        .glass-card { background: var(--glass); backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 25px; padding: 20px; width: 90%; max-width: 400px; margin: 10px; box-shadow: 0 8px 32px rgba(0,0,0,0.3); text-align: center; }
+        .btn { background: linear-gradient(45deg, var(--primary), var(--accent)); border: none; color: #000; padding: 15px; border-radius: 15px; font-weight: 900; cursor: pointer; width: 100%; margin: 5px 0; box-shadow: var(--glow); transition: 0.3s; }
+        .btn:active { transform: scale(0.95); }
+        #clock { font-family: 'Orbitron'; font-size: 3.5rem; color: var(--primary); text-shadow: var(--glow); margin-top: 20px; }
+        
+        .full-screen-ui { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 2000; display: none; flex-direction: column; align-items: center; justify-content: center; background: rgba(0,0,0,0.95); text-align: center; padding: 20px;}
+        
+        /* تحدي الذاكرة */
+        .memory-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 20px; }
+        .memory-card { width: 80px; height: 80px; background: var(--primary); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 2rem; cursor: pointer; color: black; }
+    </style>
+</head>
+<body id="main-body">
+
+    <canvas id="stars"></canvas>
+
+    <div id="welcome-screen" class="full-screen-ui" style="display: flex;">
+        <img src="https://cdn-icons-png.flaticon.com/512/2566/2566000.png" style="width:120px; filter:drop-shadow(var(--glow));">
+        <h1 id="welcome-title">مرحباً بك في عالم البطريق!</h1>
+        <p id="welcome-desc">جاهز للاستيقاظ بأكثر الطرق جنوناً واحترافية؟ 🐧🔥</p>
+        <button class="btn" style="width:200px" onclick="closeWelcome()" id="start-btn">ابدأ الرحلة 🚀</button>
+    </div>
+
+    <div style="width: 100%; display: flex; justify-content: space-between; padding: 20px;">
+        <button onclick="toggleLang()" class="btn" style="width: auto; padding: 5px 15px;">EN/AR</button>
+        <button onclick="openSettings()" class="btn" style="width: auto; padding: 5px 15px;">⚙️</button>
+    </div>
+
+    <div id="clock">00:00:00</div>
+
+    <div class="glass-card">
+        <h3 id="set-alarm-label">ضبط المنبه الذكي ⏰</h3>
+        <input type="time" id="alarm-time" style="width:100%; padding:15px; border-radius:15px; background:#1e293b; color:white; font-size:1.5rem; text-align:center; border:none; margin-bottom: 10px;">
+        <button class="btn" onclick="setAlarm()" id="activate-btn">تفعيل المنبه</button>
+    </div>
+
+    <div style="margin-top: auto; padding-bottom: 20px;">
+        <iframe data-aa='584089' src='//ad.a-ads.com/584089?size=320x50' style='width:320px; height:50px; border:0; background:transparent;'></iframe>
+    </div>
+
+    <div id="settings-modal" class="full-screen-ui">
+        <div class="glass-card" style="overflow-y:auto; max-height:90%;">
+            <h2 id="settings-title">إعدادات البطريق 🐧</h2>
+            <p id="theme-label">الثيمات:</p>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                <button onclick="changeTheme('default')" class="btn">Space</button>
+                <button onclick="changeTheme('sunset')" class="btn">Sunset</button>
+                <button onclick="changeTheme('snow')" class="btn">Snow</button>
+                <button onclick="changeTheme('royal')" class="btn">Royal</button>
+            </div>
+            <hr>
+            <p id="sound-label">🎵 نغمة مخصصة:</p>
+            <input type="file" id="custom-sound" accept="audio/*" onchange="loadCustomSound()" style="width:100%; color:white;">
+            <hr>
+            <p id="pro-label">تفعيل البرو (PENGUIN_1...):</p>
+            <input type="text" id="pro-code" style="width:100%; padding:10px; border-radius:10px; margin-bottom: 10px;">
+            <button onclick="unlockPro()" class="btn" style="background:gold" id="pro-btn">تفعيل</button>
+            <button onclick="closeSettings()" class="btn" style="background:red" id="close-settings">إغلاق</button>
+        </div>
+    </div>
+
+    <div id="challenge-math" class="full-screen-ui">
+        <h1>حل المسألة! 🧠</h1>
+        <div class="glass-card"><h2 id="math-q"></h2><input type="number" id="math-a" style="width:100%; padding:15px;"><button class="btn" onclick="checkMath()">تحقق</button></div>
+    </div>
+
+    <div id="challenge-penguin" class="full-screen-ui">
+        <h2 id="penguin-task">اصطد البطاريق! 🐧</h2>
+        <div id="game-area" style="width:90%; height:50%; position:relative; background:rgba(255,255,255,0.1); border-radius:20px; overflow:hidden;"></div>
+        <p id="catch-count">المتبقي: 5</p>
+    </div>
+
+    <div id="challenge-memory" class="full-screen-ui">
+        <h2 id="mem-task">تحدي الذاكرة! 🧩</h2>
+        <div class="memory-grid" id="memory-grid"></div>
+    </div>
+
+    <div id="challenge-shake" class="full-screen-ui">
+        <h1 id="shake-task">هز الجوال بقوة! 🔥</h1>
+        <div class="glass-card"><div id="shake-progress" style="font-size:5rem; color:gold;">0</div></div>
+    </div>
+
+    <div id="challenge-speed" class="full-screen-ui">
+        <h2 id="speed-task">اضغط الزر الهارب! ⚡</h2>
+        <button id="speed-btn" class="btn" style="width:90px; height:90px; position:absolute; border-radius:50%; background:red; color:white;">TAP!</button>
+    </div>
+
+    <div id="challenge-writing" class="full-screen-ui">
+        <h2 id="write-task">اكتب الجملة بدقة! ✍️</h2>
+        <div class="glass-card">
+            <p id="target-text" style="font-weight:bold; background:rgba(255,255,255,0.1); padding:10px;"></p>
+            <input type="text" id="writing-input" style="width:100%; padding:15px; background:#1e293b; color:white; border-radius:10px;">
+            <button class="btn" onclick="checkWriting()">تأكيد</button>
+        </div>
+    </div>
+
+    <audio id="alarm-sound" loop src="https://www.soundjay.com/buttons/beep-01a.mp3"></audio>
+
+    <script>
+        let isPro = false, alarmTime = null, isRinging = false, lang = 'ar';
+        let caughtCount = 0, shakeCount = 0, lastX, lastY, lastZ;
+
+        // 2. نظام اللغتين (AR/EN)
+        const i18n = {
+            ar: { welcome: "مرحباً بك!", start: "ابدأ الرحلة 🚀", set: "ضبط المنبه الذكي ⏰", act: "تفعيل المنبه", settings: "إعدادات البطريق 🐧", wake: "استيقظ!!" },
+            en: { welcome: "Welcome!", start: "Start Journey 🚀", set: "Smart Alarm Setup ⏰", act: "Activate Alarm", settings: "Penguin Settings 🐧", wake: "WAKE UP!!" }
+        };
+
+        function toggleLang() {
+            lang = lang === 'ar' ? 'en' : 'ar';
+            document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+            document.getElementById('welcome-title').innerText = i18n[lang].welcome;
+            document.getElementById('start-btn').innerText = i18n[lang].start;
+            document.getElementById('set-alarm-label').innerText = i18n[lang].set;
+            document.getElementById('activate-btn').innerText = i18n[lang].act;
+            document.getElementById('settings-title').innerText = i18n[lang].settings;
+        }
+
+        // الساعة والتحقق
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById('clock').innerText = now.toLocaleTimeString('en-GB');
+            if(alarmTime === now.toLocaleTimeString('en-GB').substring(0,5) && !isRinging) triggerAlarm();
+        }, 1000);
+
+        function triggerAlarm() {
+            isRinging = true;
+            document.getElementById('alarm-sound').play();
+            let challenges = ['math', 'penguin', 'memory'];
+            if(isPro) challenges.push('shake', 'speed', 'writing');
+            const choice = challenges[Math.floor(Math.random() * challenges.length)];
+            
+            if(choice === 'math') startMath();
+            else if(choice === 'penguin') startPenguin();
+            else if(choice === 'memory') startMemory();
+            else if(choice === 'shake') startShake();
+            else if(choice === 'speed') startSpeed();
+            else if(choice === 'writing') startWriting();
+        }
+
+        // 3. التحديات الستة
+        function startMath() {
+            document.getElementById('challenge-math').style.display = 'flex';
+            const a = Math.floor(Math.random()*30), b = Math.floor(Math.random()*30);
+            window.ans = a + b;
+            document.getElementById('math-q').innerText = `${a} + ${b} = ?`;
+        }
+        function checkMath() { if(parseInt(document.getElementById('math-a').value) === window.ans) stopAll(); }
+
+        function startPenguin() {
+            document.getElementById('challenge-penguin').style.display = 'flex';
+            caughtCount = 0; let needed = isPro ? 10 : 5;
+            const spawn = () => {
+                const area = document.getElementById('game-area'); area.innerHTML = '';
+                document.getElementById('catch-count').innerText = `Remaining: ${needed - caughtCount}`;
+                const img = document.createElement('img');
+                img.src = "https://cdn-icons-png.flaticon.com/512/2566/2566000.png";
+                img.style.width = "60px"; img.style.position = "absolute";
+                img.style.left = Math.random()*80+"%"; img.style.top = Math.random()*80+"%";
+                img.onclick = () => { caughtCount++; if(caughtCount >= needed) stopAll(); else spawn(); };
+                area.appendChild(img);
+            }; spawn();
+        }
+
+        function startMemory() {
+            document.getElementById('challenge-memory').style.display = 'flex';
+            const grid = document.getElementById('memory-grid'); grid.innerHTML = '';
+            const icons = ['🐧','🐧','❄️','❄️','⭐','⭐'].sort(() => Math.random() - 0.5);
+            icons.forEach(icon => {
+                const card = document.createElement('div'); card.className = 'memory-card';
+                card.onclick = () => { card.innerText = icon; if(document.querySelectorAll('.memory-card[style*="black"]').length === 0) { /* logic simplified */ }
+                const opened = Array.from(document.querySelectorAll('.memory-card')).filter(c => c.innerText !== '');
+                if(opened.length === 6) setTimeout(stopAll, 600);
+                }; grid.appendChild(card);
+            });
+        }
+
+        function startShake() {
+            document.getElementById('challenge-shake').style.display = 'flex';
+            shakeCount = 0;
+            window.ondevicemotion = (e) => {
+                let acc = e.accelerationIncludingGravity;
+                let delta = Math.abs(acc.x + acc.y + acc.z - (lastX || 0) - (lastY || 0) - (lastZ || 0));
+                if(delta > 20) { shakeCount++; document.getElementById('shake-progress').innerText = shakeCount;
+                if(shakeCount >= 30) { window.ondevicemotion = null; stopAll(); } }
+                lastX = acc.x; lastY = acc.y; lastZ = acc.z;
+            };
+        }
+
+        function startSpeed() {
+            document.getElementById('challenge-speed').style.display = 'flex';
+            const btn = document.getElementById('speed-btn');
+            const move = () => { btn.style.left = Math.random()*70+10+"%"; btn.style.top = Math.random()*70+10+"%"; };
+            let timer = setInterval(move, 600);
+            btn.onclick = () => { clearInterval(timer); stopAll(); };
+        }
+
+        function startWriting() {
+            document.getElementById('challenge-writing').style.display = 'flex';
+            const text = "البطريق الأسطوري لا ينام أبداً";
+            document.getElementById('target-text').innerText = text;
+            document.getElementById('writing-input').value = "";
+        }
+        function checkWriting() { if(document.getElementById('writing-input').value.trim() === document.getElementById('target-text').innerText) stopAll(); }
+
+        function stopAll() {
+            isRinging = false; alarmTime = null;
+            document.querySelectorAll('.full-screen-ui').forEach(el => el.style.display = 'none');
+            document.getElementById('alarm-sound').pause();
+            alert("Good Morning! 🐧🏆");
+        }
+
+        // الوظائف المساعدة
+        function unlockPro() {
+            const code = document.getElementById('pro-code').value;
+            if(code.startsWith('PENGUIN_')) {
+                const num = parseInt(code.split('_')[1]);
+                if(num >=1 && num <=2000) { isPro = true; alert("PRO Activated! ✨"); closeSettings(); }
+            }
+        }
+        function setAlarm() { alarmTime = document.getElementById('alarm-time').value; alert("Alarm Set!"); }
+        function loadCustomSound() {
+            const file = document.getElementById('custom-sound').files[0];
+            const reader = new FileReader();
+            reader.onload = (e) => document.getElementById('alarm-sound').src = e.target.result;
+            if(file) reader.readAsDataURL(file);
+        }
+        function changeTheme(t) { document.body.setAttribute('data-theme', t); }
+        function openSettings() { document.getElementById('settings-modal').style.display = 'flex'; }
+        function closeSettings() { document.getElementById('settings-modal').style.display = 'none'; }
+        function closeWelcome() { document.getElementById('welcome-screen').style.display = 'none'; }
+
+        // النجوم الخلفية
+        const canvas = document.getElementById('stars'); const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+        let stars = []; for(let i=0; i<80; i++) stars.push({x:Math.random()*canvas.width, y:Math.random()*canvas.height, r:Math.random()*2, d:Math.random()*0.5});
+        function draw() {
+            ctx.clearRect(0,0,canvas.width,canvas.height); ctx.fillStyle="white";
+            stars.forEach(s => { ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI*2); ctx.fill(); s.y+=s.d; if(s.y>canvas.height) s.y=0; });
+            requestAnimationFrame(draw);
+        } draw();
+    </script>
+</body>
+</html>
+
